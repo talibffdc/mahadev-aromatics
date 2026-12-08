@@ -88,7 +88,7 @@ export function ContactForm() {
     
     if (!result.success) {
       const fieldErrors: FormErrors = {}
-      result.error.errors.forEach((error) => {
+      result.error.issues.forEach((error) => {
         const field = error.path[0] as keyof ContactFormData
         if (!fieldErrors[field]) {
           fieldErrors[field] = error.message

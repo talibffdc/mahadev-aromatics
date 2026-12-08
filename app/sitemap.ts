@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next"
-import { SERVICES, BLOG_POSTS, COMPANY } from "@/lib/constants"
+import { SERVICES, COMPANY } from "@/lib/constants"
+import { getBlogPosts } from "@/lib/blog"
 import { DEMO_PRODUCTS } from "@/lib/products"
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = COMPANY.website
+  const posts = await getBlogPosts()
 
   const staticPages = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 1 },
@@ -24,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }))
 
-  const blogPages = BLOG_POSTS.map((post) => ({
+  const blogPages = posts.map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,
     lastModified: new Date(post.date),
     changeFrequency: "monthly" as const,

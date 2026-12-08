@@ -3,11 +3,14 @@ import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, Calendar, Clock, User } from "lucide-react"
-import { BLOG_POSTS, COMPANY } from "@/lib/constants"
+import { Content } from "v0-cms/react"
+import { COMPANY } from "@/lib/constants"
+import { getBlogPost, getBlogPosts } from "@/lib/blog"
 import { getArticleSchema, getBreadcrumbSchema } from "@/lib/seo"
 
 export async function generateStaticParams() {
-  return BLOG_POSTS.map((post) => ({ slug: post.slug }))
+  const posts = await getBlogPosts()
+  return posts.map((post) => ({ slug: post.slug }))
 }
 
 export async function generateMetadata({
@@ -16,28 +19,34 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const post = BLOG_POSTS.find((p) => p.slug === slug)
+  const post = await getBlogPost(slug)
   if (!post) return {}
 
+  const canonicalUrl = post.canonicalUrl ?? `${COMPANY.website}/blog/${slug}`
+  const title = post.seoTitle ?? post.title
+  const openGraphTitle = post.openGraphTitle ?? title
+  const openGraphDescription = post.openGraphDescription ?? post.excerpt
+
   return {
-    title: post.title,
+    title,
     description: post.excerpt,
-    alternates: {
-      canonical: `${COMPANY.website}/blog/${slug}`,
-    },
+    keywords: [post.focusKeyphrase, ...(post.secondaryKeywords ?? [])].filter(
+      (keyword): keyword is string => Boolean(keyword)
+    ),
+    alternates: { canonical: canonicalUrl },
     openGraph: {
-      title: post.title,
-      description: post.excerpt,
-      url: `${COMPANY.website}/blog/${slug}`,
+      title: openGraphTitle,
+      description: openGraphDescription,
+      url: canonicalUrl,
       type: "article",
       publishedTime: post.date,
       authors: [post.author],
-      images: [{ url: post.image }],
+      images: [{ url: post.image, alt: post.imageAltText }],
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title,
-      description: post.excerpt,
+      title: openGraphTitle,
+      description: openGraphDescription,
       images: post.image,
     },
   }
@@ -49,7 +58,7 @@ export default async function BlogPostPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const post = BLOG_POSTS.find((p) => p.slug === slug)
+  const post = await getBlogPost(slug)
   if (!post) notFound()
 
   const articleSchema = getArticleSchema(post)
@@ -156,9 +165,8 @@ export default async function BlogPostPage({
     })
   }
 
-  const relatedPosts = BLOG_POSTS.filter(
-    (p) => p.slug !== post.slug
-  ).slice(0, 2)
+  const allPosts = await getBlogPosts()
+  const relatedPosts = allPosts.filter((p) => p.slug !== post.slug).slice(0, 2)
 
   return (
     <>
@@ -219,7 +227,8 @@ export default async function BlogPostPage({
           <div className="relative mt-8 aspect-[2/1] overflow-hidden rounded-2xl border border-border/40">
             <Image
               src={post.image}
-              alt={`${post.title} - ${post.category} article by ${COMPANY.name}`}
+              alt={post.imageAltText ?? `${post.title} - ${post.category} article by ${COMPANY.name}`}
+              title={post.imageTitle}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
               className="object-cover"
@@ -229,7 +238,14 @@ export default async function BlogPostPage({
 
           {/* Content */}
           <div className="mt-10 max-w-none">
-            {renderContent(post.content)}
+            {post.isCms ? (
+              <Content
+                markdown={post.content}
+                className="v0-cms-content [&_h2]:mb-4 [&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-foreground [&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:font-serif [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-foreground [&_p]:my-4 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:my-4 [&_ul]:ml-4 [&_ul]:list-disc [&_ol]:my-4 [&_ol]:ml-4 [&_ol]:list-decimal [&_li]:my-2 [&_li]:leading-relaxed [&_li]:text-muted-foreground [&_blockquote]:my-6 [&_blockquote]:border-l-2 [&_blockquote]:border-gold [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_a]:text-gold [&_a]:underline"
+              />
+            ) : (
+              renderContent(post.content)
+            )}
           </div>
 
           {/* Internal links */}

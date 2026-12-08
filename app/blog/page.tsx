@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { Calendar, Clock, User } from "lucide-react"
-import { BLOG_POSTS, BLOG_CATEGORIES, COMPANY } from "@/lib/constants"
+import { BLOG_CATEGORIES, COMPANY } from "@/lib/constants"
+import { getBlogPosts } from "@/lib/blog"
 import { getBreadcrumbSchema } from "@/lib/seo"
 import { SectionHeading } from "@/components/shared/section-heading"
 import { GlassCard } from "@/components/shared/glass-card"
@@ -20,7 +21,8 @@ export const metadata: Metadata = {
   },
 }
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const posts = await getBlogPosts()
   const breadcrumbSchema = getBreadcrumbSchema([
     { name: "Home", url: COMPANY.website },
     { name: "Blog", url: `${COMPANY.website}/blog` },
@@ -78,13 +80,13 @@ export default function BlogPage() {
       <section className="py-12 md:py-20">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {BLOG_POSTS.map((post) => (
+            {posts.map((post) => (
               <Link key={post.slug} href={`/blog/${post.slug}`} className="group block">
                 <GlassCard className="flex h-full flex-col overflow-hidden p-0">
                   <div className="relative aspect-[16/9]">
                     <Image
                       src={post.image}
-                      alt={`${post.title} - ${COMPANY.name} blog`}
+                      alt={post.imageAltText ?? `${post.title} - ${COMPANY.name} blog`}
                       fill
                       sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
