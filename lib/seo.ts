@@ -151,14 +151,19 @@ export function getArticleSchema(post: {
   author: string
   authorRole: string
   slug: string
+  category?: string
+  tags?: string[]
+  canonicalUrl?: string
 }) {
   return {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt,
     image: post.image,
-    url: `${BASE_URL}/blog/${post.slug}`,
+    articleSection: post.category ?? "Industry Insights",
+    keywords: post.tags?.join(", "),
+    url: post.canonicalUrl ?? `${BASE_URL}/blog/${post.slug}`,
     datePublished: post.date,
     dateModified: post.date,
     author: {
